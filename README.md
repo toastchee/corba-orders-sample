@@ -7,7 +7,8 @@ All of them find each other through the Naming Service (`tao_cosnaming`).
 
 ## Run it
 
-Build with `make`, then use one terminal tab each, in this order:
+Build TAO first if `../tao` doesn't exist yet (see [TAO](#tao) below).
+Then build with `make`, and use one terminal tab each, in this order:
 
     ./run.sh naming
     ./run.sh inventory
@@ -63,5 +64,28 @@ How the two sides find each other:
 
 ## TAO
 
-`../tao` is ACE+TAO 8.0.8, built from `../tao/TAO/lab.mwc` with only the needed
-parts. It uses TAO's macOS 12 build settings, the newest it has.
+`make` and `run.sh` expect ACE+TAO 8.0.8 built in `../tao`, next to this
+folder. Use `make TAO_HOME=/path` and `TAO_HOME=/path ./run.sh` for another place.
+It uses TAO's macOS 12 build settings, the newest it has.
+
+To build it, from the folder that holds this one. It needs Xcode's command-line
+tools (`xcode-select --install`) and takes about 10-30 minutes:
+
+    curl -L -o ACE+TAO-src-8.0.8.tar.bz2 \
+      'https://github.com/DOCGroup/ACE_TAO/releases/download/ACE%2BTAO-8_0_8/ACE%2BTAO-src-8.0.8.tar.bz2'
+    shasum -a 256 ACE+TAO-src-8.0.8.tar.bz2   # must match the checksum in the Dockerfile
+    mkdir tao && tar xjf ACE+TAO-src-8.0.8.tar.bz2 -C tao --strip-components=1
+    export ACE_ROOT=$PWD/tao TAO_ROOT=$PWD/tao/TAO MPC_ROOT=$PWD/tao/MPC
+    echo '#include "ace/config-macosx.h"' > $ACE_ROOT/ace/config.h
+    printf 'debug = 0\noptimize = 1\ninclude $(ACE_ROOT)/include/makeinclude/platform_macosx.GNU\n' \
+      > $ACE_ROOT/include/makeinclude/platform_macros.GNU
+    cd $TAO_ROOT
+    cp ../../corba-orders-sample/docker/lab-linux.mwc lab.mwc
+    sed -i '' 's|^  orbsvcs/Naming_Service$|&\n  utils/nslist|' lab.mwc
+    perl $ACE_ROOT/bin/mwc.pl -type gnuace lab.mwc
+    make -j$(sysctl -n hw.ncpu) Naming_Service nslist
+
+`lab.mwc` lists only the parts of TAO this sample uses. It is the containers'
+list from `docker/lab-linux.mwc` plus `utils/nslist`, which builds `tao_nslist`
+for `./run.sh names` and `make test`. Without it, `make test` fails with
+"naming did not start".
