@@ -40,10 +40,12 @@ running stay listed.
 ## Inventory in Kubernetes
 
 Everything else still runs on the Mac. Don't run `./run.sh inventory` as well.
+The `kubectl` commands name Docker Desktop's cluster, so they never reach
+whatever cluster your current context points at.
 
     docker build --target inventory -t corba-inventory:v1 .
     ./run.sh naming                        # first tab
-    kubectl apply -f k8s/inventory.yaml    # instead of ./run.sh inventory
+    kubectl --context docker-desktop apply -f k8s/inventory.yaml    # instead of ./run.sh inventory
     ./run.sh orders                        # second tab
     ./run.sh client widget 2
 
@@ -53,7 +55,7 @@ How the two sides find each other:
 - Pod to Mac: the Naming Service advertises a second address,
   host.docker.internal:2810, that works from inside a pod.
 
-`kubectl delete -f k8s/inventory.yaml` removes it.
+`kubectl --context docker-desktop delete -f k8s/inventory.yaml` removes it.
 
 ## Known limitations
 
