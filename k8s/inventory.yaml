@@ -1,0 +1,61 @@
+# Keeps one Inventory pod running and replaces it if it dies.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory
+spec:
+  replicas: 1          # stock is in memory, so two copies would disagree
+  strategy:
+    type: Recreate     # stop the old pod before starting a new one, same reason
+  selector:
+    matchLabels:
+      app: inventory
+  template:
+    metadata:
+      labels:
+        app: inventory
+    spec:
+      containers:
+        - name: inventory
+          image: corba-inventory:v1
+          imagePullPolicy: Never   # use the image built on this Mac
+          args:
+            # Listen on every address in the pod, but tell callers to use
+            # 127.0.0.1:9001, which is where the Service below appears on the Mac.
+            - -ORBListenEndpoints
+            - iiop://:9001/hostname_in_ior=127.0.0.1
+            # The Naming Service is still running on the Mac.
+            - -ORBInitRef
+            - NameService=corbaloc:iiop:host.docker.internal:2810/NameService
+          ports:
+            - containerPort: 9001
+          lifecycle:
+            preStop:               # before stopping, wait for Kubernetes to
+              sleep:               # stop sending new connections here
+                seconds: 3
+          readinessProbe:          # no traffic until the port is open
+            tcpSocket:
+              port: 9001
+            periodSeconds: 2
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+---
+# Gives the pod a fixed address. The port must match the one Inventory listens
+# on, because that number is written into its CORBA reference.
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory
+spec:
+  type: LoadBalancer   # Docker Desktop makes this reachable on localhost
+  selector:
+    app: inventory
+  ports:
+    - port: 9001
+      targetPort: 9001

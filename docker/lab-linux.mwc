@@ -1,0 +1,12 @@
+// The parts of TAO that the containers need.
+workspace(lab) {
+  $(ACE_ROOT)/ace/ace.mpc
+  $(ACE_ROOT)/apps/gperf/src
+  TAO_IDL
+  tao
+  orbsvcs/orbsvcs/Svc_Utils.mpc
+  orbsvcs/orbsvcs/CosNaming.mpc
+  orbsvcs/orbsvcs/CosNaming_Skel.mpc
+  orbsvcs/orbsvcs/CosNaming_Serv.mpc
+  orbsvcs/Naming_Service
+}

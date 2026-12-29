@@ -1,0 +1,30 @@
+// The contract between the components. tao_idl turns this into C++.
+module Lab
+{
+  exception UnknownItem { string item; };
+  exception OutOfStock { string item; long available; };
+  exception BadQuantity { long quantity; };
+
+  // Implemented by the inventory server, called by the order server.
+  interface Inventory
+  {
+    long available(in string item) raises (UnknownItem);
+
+    // Takes stock and returns how much is left.
+    long reserve(in string item, in long quantity)
+      raises (UnknownItem, OutOfStock, BadQuantity);
+  };
+
+  // Implemented by the CLIENT, called by the order server.
+  interface OrderCallback
+  {
+    void status_changed(in long order_id, in string status);
+  };
+
+  // Implemented by the order server, called by the client.
+  interface OrderService
+  {
+    long place_order(in string item, in long quantity, in OrderCallback callback)
+      raises (UnknownItem, OutOfStock, BadQuantity);
+  };
+};
